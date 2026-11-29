@@ -1,0 +1,965 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#19152e">
+  <title>Le Grand Boum-Boum — prototype</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #211b3c;
+      --paper: #fff8df;
+      --pink: #ff6b8a;
+      --cyan: #51e4dd;
+      --gold: #ffd35b;
+      --muted: #c4bfd9;
+      font-family: ui-rounded, "Trebuchet MS", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; margin: 0; }
+    body {
+      min-height: 100svh;
+      padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom));
+      display: grid;
+      place-items: center;
+      color: var(--paper);
+      background:
+        radial-gradient(ellipse at 50% -10%, #6251a0 0, transparent 53%),
+        linear-gradient(160deg, #211c43, #111326 78%);
+      overscroll-behavior: none;
+    }
+    button { font: inherit; color: inherit; }
+    .game {
+      width: min(100%, 820px);
+      display: grid;
+      gap: 9px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .topline {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 0 3px;
+    }
+    .brand { display: flex; align-items: baseline; gap: 8px; }
+    .brand strong { font-size: clamp(16px, 3vw, 22px); letter-spacing: .03em; }
+    .brand span { color: #c8c0eb; font-size: 11px; }
+    .top-actions { display: flex; gap: 7px; }
+    .small-button {
+      border: 1px solid #ffffff3a;
+      background: #ffffff12;
+      border-radius: 12px;
+      padding: 7px 11px;
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .small-button:hover { background: #ffffff25; }
+    .hud {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+    }
+    .fighter-hud { min-width: 0; }
+    .fighter-hud.right { text-align: right; }
+    .fighter-name {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 4px;
+      font-weight: 900;
+      font-size: 12px;
+      letter-spacing: .04em;
+    }
+    .fighter-hud.right .fighter-name { justify-content: flex-end; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 12px #51e4dd99; }
+    .right .dot { background: var(--pink); box-shadow: 0 0 12px #ff6b8a99; }
+    .health-track {
+      height: 15px;
+      padding: 2px;
+      border: 1px solid #ffffff55;
+      border-radius: 20px;
+      background: #0e1028;
+      overflow: hidden;
+    }
+    .health-fill { height: 100%; width: 100%; border-radius: 12px; background: linear-gradient(90deg, #35cdbd, #80f3b2); transition: width .18s ease; }
+    .right .health-fill { margin-left: auto; background: linear-gradient(90deg, #ffae67, #ff6489); }
+    .health-copy { margin-top: 3px; color: #d7d2e8; font-size: 10px; font-weight: 800; }
+    .round-center { text-align: center; min-width: 100px; }
+    .timer { font-size: 22px; line-height: 1; font-weight: 1000; font-variant-numeric: tabular-nums; }
+    .round-copy { margin-top: 4px; color: var(--gold); font-size: 10px; font-weight: 900; letter-spacing: .08em; }
+    .score { color: #fff; font-size: 11px; letter-spacing: .15em; }
+    .stage {
+      position: relative;
+      overflow: hidden;
+      border: 2px solid #ffffff37;
+      border-radius: 19px;
+      background: #44346d;
+      box-shadow: 0 18px 45px #08071870, inset 0 0 25px #ffffff18;
+      line-height: 0;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      touch-action: none;
+    }
+    .stage-tip {
+      position: absolute;
+      left: 50%;
+      bottom: 9px;
+      transform: translateX(-50%);
+      color: #fff9;
+      font-size: 10px;
+      line-height: 1.2;
+      font-weight: 700;
+      text-shadow: 0 2px 3px #241744;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: minmax(128px, 1fr) minmax(130px, .75fr) minmax(260px, 1.45fr);
+      gap: 11px;
+      align-items: stretch;
+    }
+    .control-panel {
+      min-height: 105px;
+      padding: 8px;
+      border: 1px solid #ffffff30;
+      border-radius: 17px;
+      background: linear-gradient(145deg, #ffffff17, #ffffff09);
+      box-shadow: inset 0 1px #ffffff15;
+    }
+    .panel-title {
+      margin: 0 0 7px;
+      color: #d8d1ef;
+      text-align: center;
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .move-zone { display: flex; height: 70px; justify-content: center; align-items: center; gap: 12px; }
+    .stick {
+      position: relative;
+      width: 70px;
+      height: 70px;
+      border: 2px solid #ffffff57;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff16 0 35%, #ffffff0b 36%);
+      touch-action: none;
+      cursor: grab;
+    }
+    .stick::before, .stick::after {
+      content: "";
+      position: absolute;
+      background: #ffffff24;
+      pointer-events: none;
+    }
+    .stick::before { top: 50%; left: 12%; right: 12%; height: 1px; }
+    .stick::after { left: 50%; top: 12%; bottom: 12%; width: 1px; }
+    .stick-knob {
+      position: absolute;
+      left: 50%; top: 50%;
+      width: 30px; height: 30px;
+      border: 2px solid #ffffffb0;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #68f0df, #37a9d2);
+      box-shadow: 0 3px 12px #05051c77;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+    .move-hint { color: #d8d1ef; text-align: center; font-size: 9px; line-height: 1.45; }
+    .action-row { display: flex; align-items: center; justify-content: center; gap: 7px; height: 70px; }
+    .control {
+      position: relative;
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      gap: 2px;
+      min-width: 50px;
+      min-height: 52px;
+      border: 2px solid #ffffff59;
+      border-radius: 15px;
+      background: linear-gradient(145deg, #ffffff26, #ffffff0d);
+      box-shadow: 0 4px 0 #09091e88;
+      cursor: pointer;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .control:active, .control.pressed { transform: translateY(3px); box-shadow: 0 1px 0 #09091e88; }
+    .control .icon { font-size: 19px; line-height: 1; }
+    .control .label { font-size: 9px; line-height: 1; font-weight: 1000; letter-spacing: .04em; }
+    .attack {
+      width: clamp(80px, 13vw, 110px);
+      height: 70px;
+      border-color: #ffbed0;
+      background: linear-gradient(145deg, #ff8eaa, #ed4779);
+      box-shadow: 0 5px 0 #942c58, 0 6px 16px #f54d7a4d;
+      border-radius: 22px;
+    }
+    .attack .icon { font-size: 25px; }
+    .attack .label { font-size: 10px; }
+    .dash { border-color: #f9dc89; background: linear-gradient(145deg, #ffd977, #ed9b41); color: #352448; }
+    .powers { display: flex; justify-content: center; gap: 7px; height: 70px; align-items: center; }
+    .power {
+      min-width: 62px;
+      height: 57px;
+      border-radius: 14px;
+      background: linear-gradient(145deg, #72dfd0, #3e94c6);
+      color: #162749;
+    }
+    .power.p2 { background: linear-gradient(145deg, #e1a2ff, #a56fe6); color: #261b48; }
+    .power.ultimate { background: linear-gradient(145deg, #ffe878, #ff9a43); color: #362343; }
+    .control:disabled { filter: grayscale(.85); opacity: .58; }
+    .control .meter {
+      position: absolute;
+      inset: auto 5px 4px;
+      height: 3px;
+      border-radius: 3px;
+      background: #fff9;
+      transform-origin: left center;
+    }
+    .control .cooldown {
+      position: absolute;
+      right: 5px;
+      top: 4px;
+      font-size: 8px;
+      font-weight: 1000;
+      color: #20192f;
+    }
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 3px;
+      color: #c7c1dc;
+      font-size: 10px;
+    }
+    .footer strong { color: var(--gold); }
+    .keyhelp { text-align: right; }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: #16142dbd;
+      backdrop-filter: blur(4px);
+      text-align: center;
+      line-height: 1.3;
+    }
+    .overlay[hidden] { display: none; }
+    .card {
+      width: min(100%, 410px);
+      padding: 22px;
+      border: 2px solid #ffffff52;
+      border-radius: 24px;
+      background: linear-gradient(150deg, #55427d, #302a58);
+      box-shadow: 0 15px 40px #0807199c;
+    }
+    .card h1 { margin: 0 0 8px; font-size: clamp(23px, 5vw, 34px); }
+    .card p { margin: 8px 0 15px; color: #eee8ff; font-size: 13px; }
+    .primary {
+      border: 0;
+      border-radius: 16px;
+      padding: 12px 21px;
+      color: #302344;
+      background: linear-gradient(145deg, #ffe779, #ffad52);
+      box-shadow: 0 4px 0 #a95945;
+      font-weight: 1000;
+      cursor: pointer;
+    }
+    .primary:active { transform: translateY(2px); box-shadow: 0 2px 0 #a95945; }
+    .mobile-note { display: none; }
+    @media (max-width: 680px) {
+      body { padding-left: 8px; padding-right: 8px; }
+      .game { gap: 7px; }
+      .brand span { display: none; }
+      .small-button { padding: 6px 9px; }
+      .hud { gap: 6px; }
+      .round-center { min-width: 72px; }
+      .timer { font-size: 19px; }
+      .health-track { height: 13px; }
+      .fighter-name { font-size: 10px; }
+      .health-copy { font-size: 9px; }
+      .controls { grid-template-columns: 1fr 1fr; gap: 7px; }
+      .control-panel { min-height: 91px; padding: 6px; }
+      .move-panel { grid-row: span 2; }
+      .move-zone { height: 75px; gap: 5px; }
+      .stick { width: 68px; height: 68px; }
+      .move-hint { max-width: 62px; font-size: 8px; }
+      .action-panel { min-height: 91px; }
+      .action-row, .powers { height: 65px; }
+      .attack { height: 64px; width: 94px; }
+      .power { min-width: 60px; height: 55px; }
+      .dash { min-width: 51px; }
+      .footer { font-size: 9px; }
+      .keyhelp { display: none; }
+      .mobile-note { display: inline; }
+      .stage-tip { font-size: 9px; bottom: 6px; }
+    }
+    @media (max-width: 380px) {
+      .move-hint { display: none; }
+      .control-panel { padding: 5px; }
+      .action-row, .powers { gap: 5px; }
+      .attack { width: 82px; }
+    }
+    @media (orientation: landscape) and (max-height: 520px) {
+      body { padding-top: 5px; padding-bottom: 5px; }
+      .game { width: min(100%, 1000px); gap: 5px; }
+      .topline { min-height: 21px; }
+      .brand strong { font-size: 16px; }
+      .hud { max-width: 720px; margin: auto; width: 100%; }
+      .stage { max-height: 49svh; }
+      canvas { max-height: 49svh; width: 100%; object-fit: contain; }
+      .controls { grid-template-columns: 1fr 1fr 1.4fr; max-width: 820px; width: 100%; margin: auto; gap: 7px; }
+      .control-panel { min-height: 74px; padding: 4px 7px; }
+      .panel-title { margin-bottom: 3px; font-size: 8px; }
+      .move-zone, .action-row, .powers { height: 54px; }
+      .stick { width: 53px; height: 53px; }
+      .stick-knob { width: 24px; height: 24px; }
+      .control { min-height: 43px; }
+      .attack { height: 51px; }
+      .power { height: 46px; }
+      .footer { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="game" aria-label="Prototype de jeu de combat">
+    <header class="topline">
+      <div class="brand"><strong>LE GRAND BOUM-BOUM</strong><span>championnat de coussins rebondissants</span></div>
+      <div class="top-actions">
+        <button class="small-button" id="pauseBtn" type="button">Ⅱ Pause</button>
+      </div>
+    </header>
+    <section class="hud" aria-label="Score du match">
+      <div class="fighter-hud">
+        <div class="fighter-name"><i class="dot"></i> PIPO <span class="score" id="playerScore">● ○</span></div>
+        <div class="health-track"><div class="health-fill" id="playerHealth"></div></div>
+        <div class="health-copy" id="playerHealthText">100 / 100</div>
+      </div>
+      <div class="round-center">
+        <div class="timer" id="timer">60</div>
+        <div class="round-copy" id="roundLabel">MANCHE 1</div>
+      </div>
+      <div class="fighter-hud right">
+        <div class="fighter-name"><span class="score" id="botScore">○ ○</span> MIMI <i class="dot"></i></div>
+        <div class="health-track"><div class="health-fill" id="botHealth"></div></div>
+        <div class="health-copy" id="botHealthText">100 / 100</div>
+      </div>
+    </section>
+    <section class="stage" aria-label="Arène de combat">
+      <canvas id="arena" width="960" height="540" aria-label="Arène colorée où se déroule le combat"></canvas>
+      <div class="stage-tip">Tape le canard géant pour lui faire faire couic !</div>
+      <div class="overlay" id="overlay">
+        <div class="card">
+          <h1 id="overlayTitle">Prêt·e à rebondir ?</h1>
+          <p id="overlayText">Deux champions, trois manches maximum, et un canard qui n'a rien demandé. Fais des combos, esquive et remplis ta jauge ultime !</p>
+          <button class="primary" id="startBtn" type="button">C'EST PARTI !</button>
+        </div>
+      </div>
+    </section>
+    <section class="controls" aria-label="Commandes du joueur">
+      <div class="control-panel move-panel">
+        <div class="panel-title">Bouger</div>
+        <div class="move-zone">
+          <div class="stick" id="stick" role="application" aria-label="Joystick : direction, glisser vers le haut pour sauter"><div class="stick-knob" id="stickKnob"></div></div>
+          <div class="move-hint">Glisse pour courir<br>↑ flick : saut<br>← → flick : esquive</div>
+        </div>
+      </div>
+      <div class="control-panel action-panel">
+        <div class="panel-title">Action</div>
+        <div class="action-row">
+          <button class="control dash" id="dashBtn" type="button" aria-label="Esquive rapide, touche Shift"><span class="icon">💨</span><span class="label">DASH</span><span class="meter" id="dashMeter"></span></button>
+          <button class="control attack" id="attackBtn" type="button" aria-label="Attaque : tap pour combo, maintenir pour charger"><span class="icon">✊</span><span class="label" id="attackLabel">COMBO</span><span class="meter" id="chargeMeter"></span></button>
+        </div>
+      </div>
+      <div class="control-panel power-panel">
+        <div class="panel-title">Pouvoirs</div>
+        <div class="powers">
+          <button class="control power" id="powerOne" type="button" aria-label="Bulle rebondissante, touche Q"><span class="icon">🫧</span><span class="label">BULLE</span><span class="cooldown" id="powerOneCd"></span><span class="meter" id="powerOneMeter"></span></button>
+          <button class="control power p2" id="powerTwo" type="button" aria-label="Pop-corn surprise, touche E"><span class="icon">🍿</span><span class="label">POP-CORN</span><span class="cooldown" id="powerTwoCd"></span><span class="meter" id="powerTwoMeter"></span></button>
+          <button class="control power ultimate" id="ultimateBtn" type="button" aria-label="Ultime confetti, touche R"><span class="icon">🎉</span><span class="label">ULTIME</span><span class="meter" id="ultimateMeter"></span></button>
+        </div>
+      </div>
+    </section>
+    <footer class="footer">
+      <span><strong id="message">À toi de jouer !</strong> <span class="mobile-note">— commandes tactiles</span></span>
+      <span class="keyhelp">Clavier : WASD / flèches · Espace saut · Shift dash · J attaque · Q/E pouvoirs · R ultime</span>
+    </footer>
+  </main>
+  <script>
+    (() => {
+      "use strict";
+      const canvas = document.getElementById("arena");
+      const ctx = canvas.getContext("2d");
+      const $ = (id) => document.getElementById(id);
+      const ui = {
+        overlay: $("overlay"), overlayTitle: $("overlayTitle"), overlayText: $("overlayText"), start: $("startBtn"),
+        attackBtn: $("attackBtn"),
+        playerHealth: $("playerHealth"), botHealth: $("botHealth"), playerHealthText: $("playerHealthText"),
+        botHealthText: $("botHealthText"), playerScore: $("playerScore"), botScore: $("botScore"),
+        timer: $("timer"), round: $("roundLabel"), message: $("message"), pause: $("pauseBtn"),
+        attackLabel: $("attackLabel"), chargeMeter: $("chargeMeter"),
+        dashMeter: $("dashMeter"), powerOneMeter: $("powerOneMeter"), powerTwoMeter: $("powerTwoMeter"),
+        powerOneCd: $("powerOneCd"), powerTwoCd: $("powerTwoCd"), ultimateMeter: $("ultimateMeter"),
+        powerOne: $("powerOne"), powerTwo: $("powerTwo"), ultimate: $("ultimateBtn"), dash: $("dashBtn")
+      };
+      const W = 960, H = 540, groundY = 360;
+      const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+      const rand = (lo, hi) => lo + Math.random() * (hi - lo);
+      let running = false, paused = false, gameOver = false, round = 1, seconds = 60;
+      let playerWins = 0, botWins = 0, lastFrame = 0, duckSquawk = 0;
+      let particles = [], texts = [];
+      let player, bot;
+      const keys = Object.create(null);
+      const input = { x: 0, y: 0, stickPointer: null, stickGesture: "", attackDownAt: 0, charging: false };
+
+      function makeFighter(name, x, color, trim, facing) {
+        return {
+          name, x, y: groundY, z: 0, vz: 0, color, trim, facing, hp: 100, maxHp: 100,
+          vx: 0, vy: 0, stun: 0, flash: 0, dash: 0, dashCd: 0, combo: null,
+          shield: 0, shieldCd: 0, popcornCd: 0, ult: 0, ultFlash: 0, botThink: 0,
+          attackLock: 0, botDashCd: 0, squash: 0, blink: rand(1.5, 4)
+        };
+      }
+      function resetFighters() {
+        player = makeFighter("PIPO", 300, "#49d9c9", "#f7de77", 1);
+        bot = makeFighter("MIMI", 660, "#ff6d91", "#a9a0ff", -1);
+        seconds = 60;
+        particles = [];
+        texts = [];
+      }
+      resetFighters();
+
+      function fitCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.round(rect.width * dpr));
+        canvas.height = Math.max(1, Math.round(rect.width * (9 / 16) * dpr));
+        ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+      }
+      window.addEventListener("resize", fitCanvas);
+      fitCanvas();
+
+      function roundedRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+      }
+      function drawArena(t) {
+        const sky = ctx.createLinearGradient(0, 0, 0, H);
+        sky.addColorStop(0, "#8876b8");
+        sky.addColorStop(.63, "#e39ac0");
+        sky.addColorStop(.64, "#513c72");
+        sky.addColorStop(1, "#30284f");
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = "#ffdb8090"; ctx.beginPath(); ctx.arc(780, 105, 54, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#f9eebc30"; ctx.beginPath(); ctx.arc(780, 105, 72, 0, Math.PI * 2); ctx.fill();
+        // Soft, original arena skyline and bunting.
+        for (let i = 0; i < 8; i++) {
+          const x = i * 145 - 20;
+          ctx.fillStyle = i % 2 ? "#64518a" : "#6e568f";
+          ctx.beginPath(); ctx.ellipse(x + 65, 285, 100, 54 + (i % 3) * 8, 0, Math.PI, 0); ctx.fill();
+          ctx.fillStyle = "#a88bc4"; ctx.fillRect(x + 35, 285, 60, 58);
+          ctx.fillStyle = "#d8b7d0"; ctx.fillRect(x + 45, 296, 12, 20); ctx.fillRect(x + 72, 296, 12, 20);
+        }
+        ctx.strokeStyle = "#fff2bd"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(20, 70); ctx.quadraticCurveTo(470, 160, 940, 70); ctx.stroke();
+        const bunting = ["#ffd55c", "#ff7197", "#61e1d0", "#b69bff"];
+        for (let i = 0; i < 13; i++) {
+          const x = 25 + i * 75, y = 72 + Math.sin(i / 12 * Math.PI) * 86;
+          ctx.fillStyle = bunting[i % bunting.length];
+          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 28, y + 4); ctx.lineTo(x + 14, y + 28); ctx.closePath(); ctx.fill();
+        }
+        // Audience dots.
+        for (let i = 0; i < 42; i++) {
+          const x = (i * 97 + 33) % W, y = 270 + (i % 4) * 12;
+          ctx.fillStyle = ["#ffda78", "#f9f3d9", "#58dacb", "#ff8ba6"][i % 4];
+          ctx.beginPath(); ctx.arc(x, y + Math.sin(t * 3 + i) * 2, 4 + (i % 2), 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = "#ffd76b"; ctx.font = "900 17px system-ui"; ctx.textAlign = "center";
+        ctx.fillText("ARÈNE DES COUSSINS", 480, 200);
+        ctx.fillStyle = "#ffffff22"; ctx.fillRect(0, groundY, W, 180);
+        ctx.strokeStyle = "#ffe4b533"; ctx.lineWidth = 2;
+        for (let i = -2; i < 10; i++) {
+          ctx.beginPath(); ctx.moveTo(480, groundY); ctx.lineTo(i * 140, H); ctx.stroke();
+        }
+        for (let y = groundY + 27; y < H; y += 38) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+        }
+        // A silly, harmless, tappable arena mascot.
+        const duckY = 318 + Math.sin(t * 2.2) * 4;
+        ctx.save(); ctx.translate(840, duckY); ctx.rotate(Math.sin(t * 1.4) * .035);
+        ctx.fillStyle = "#ffc847"; ctx.strokeStyle = "#583957"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.ellipse(0, 0, 35, 25, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(5, -24, 21, 21, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#fa8157"; ctx.beginPath(); ctx.moveTo(24, -23); ctx.lineTo(42, -18); ctx.lineTo(23, -12); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(11, -29, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#312648"; ctx.beginPath(); ctx.arc(13, -29, 2.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#fff7d1"; ctx.font = "900 10px system-ui"; ctx.textAlign = "center";
+        ctx.fillText(duckSquawk > 0 ? "COUIC !" : "TAP !", 0, 39);
+        ctx.restore();
+        ctx.textAlign = "left";
+      }
+
+      function drawFighter(f, isPlayer, t) {
+        const floor = f.y + Math.sin(t * 13 + (isPlayer ? 0 : 1)) * (Math.abs(f.vx) > 15 ? 2 : 0);
+        const jump = f.z;
+        const x = f.x;
+        const y = floor - jump;
+        const bob = Math.sin(t * 6 + (isPlayer ? 0 : 1.8)) * (f.combo ? 2 : 3);
+        const s = f.squash > 0 ? .84 : (f.dash > 0 ? 1.12 : 1);
+        ctx.save(); ctx.translate(x, y + bob); ctx.scale(s, 1 / s);
+        // Shadow and quick dash streak.
+        ctx.fillStyle = "#1c183c55"; ctx.beginPath(); ctx.ellipse(0, jump > 2 ? jump * .12 : 0, 47, 12, 0, 0, Math.PI * 2); ctx.fill();
+        if (f.dash > 0) {
+          ctx.globalAlpha = .45;
+          for (let i = 1; i <= 3; i++) {
+            ctx.fillStyle = f.color; ctx.beginPath(); ctx.ellipse(-f.facing * i * 15, -29, 32, 25, 0, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        }
+        ctx.scale(f.facing, 1);
+        const outline = "#382747";
+        // Body: soft original bean champion with bold outline.
+        ctx.fillStyle = f.flash > 0 ? "#fff6ce" : f.color; ctx.strokeStyle = outline; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.ellipse(0, -32, 34, 39, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Side arms and rounded mitts.
+        ctx.fillStyle = f.trim;
+        ctx.beginPath(); ctx.ellipse(-29, -26, 13, 19, -.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        const punching = f.combo && f.combo.phase === "swing";
+        ctx.beginPath();
+        if (punching) ctx.ellipse(45, -43, 19, 13, -.15, 0, Math.PI * 2);
+        else ctx.ellipse(29, -28, 13, 18, .35, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        // Head tuft and eyes.
+        ctx.fillStyle = f.trim;
+        ctx.beginPath(); ctx.ellipse(-2, -69, 13, 7, -.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#fff8e4";
+        ctx.beginPath(); ctx.ellipse(8, -49, 8, 10, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(24, -48, 7, 9, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = outline;
+        ctx.beginPath(); ctx.arc(11, -48, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(26, -47, 2.8, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = outline; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(20, -35, 7, .15, 1.3); ctx.stroke();
+        // Tiny belt, shoes and character name.
+        ctx.fillStyle = f.trim; ctx.fillRect(-18, -7, 37, 8);
+        ctx.fillStyle = outline; ctx.beginPath(); ctx.ellipse(-17, 7, 13, 8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(17, 7, 13, 8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        // Shield bubble and charged halo.
+        if (f.shield > 0) {
+          ctx.strokeStyle = `rgba(140,240,255,${.35 + Math.sin(t * 12) * .12})`;
+          ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(x, y - 32, 57, 57, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+        if (f.ultFlash > 0) {
+          ctx.strokeStyle = `rgba(255,230,112,${Math.min(1, f.ultFlash)})`;
+          ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(x, y - 35, 62 + Math.sin(t * 20) * 5, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.fillStyle = "#fff5db"; ctx.font = "900 12px system-ui"; ctx.textAlign = "center";
+        ctx.fillText(f.name, x, y - 91);
+        if (f.stun > 0) {
+          ctx.font = "18px system-ui";
+          ctx.fillText("✨", x + Math.sin(t * 20) * 7, y - 112);
+        }
+        ctx.textAlign = "left";
+      }
+
+      function burst(x, y, color, count = 10) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2, speed = rand(40, 190);
+          particles.push({ x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed - 35, life: rand(.35, .75), max: .75, color, size: rand(3, 7), spin: rand(-8, 8) });
+        }
+      }
+      function popText(x, y, text, color = "#fff2ab") {
+        texts.push({ x, y, text, color, life: .85 });
+      }
+      function setMessage(text) { ui.message.textContent = text; }
+      function roundPips(count) { return `${count > 0 ? "●" : "○"} ${count > 1 ? "●" : "○"}`; }
+
+      function damage(attacker, target, amount, label, color) {
+        if (target.stun > 0 || target.hp <= 0 || attacker.hp <= 0) return false;
+        if (Math.abs(target.x - attacker.x) > (label === "POP !" ? 300 : 112) || Math.abs(target.y - attacker.y) > 78) return false;
+        let dealt = amount * (attacker === bot ? .68 : 1);
+        if (target.shield > 0) dealt *= .42;
+        target.hp = Math.max(0, target.hp - dealt);
+        target.flash = .16;
+        target.stun = label === "ULTIME !" ? .36 : .16;
+        target.vx += Math.sign(target.x - attacker.x || 1) * (label === "ULTIME !" ? 220 : 100);
+        target.vy += Math.sign(target.y - attacker.y || 1) * 44;
+        attacker.ult = clamp(attacker.ult + dealt * .65, 0, 100);
+        target.ult = clamp(target.ult + dealt * .45, 0, 100);
+        target.squash = .18;
+        burst(target.x, target.y - target.z - 46, color || "#ffe275", label === "ULTIME !" ? 20 : 10);
+        popText(target.x, target.y - target.z - 80, label, color || "#fff2ab");
+        setMessage(label === "ULTIME !" ? "Confettis partout ! Quelle élégance." : "POUF ! Ça rebondit !");
+        return true;
+      }
+
+      function startCombo(f, isPlayer) {
+        if (!running || paused || gameOver || f.stun > 0 || f.combo || f.dash > .12 || f.hp <= 0) return;
+        f.combo = { step: 0, time: 0, phase: "wind", hit: false };
+        f.facing = (isPlayer ? bot.x : player.x) >= f.x ? 1 : -1;
+      }
+      function doCharge(f) {
+        if (!running || paused || gameOver || f.stun > 0 || f.chargeCd > 0 || f.hp <= 0) return;
+        f.chargeCd = 3.8;
+        f.combo = { step: 3, time: 0, phase: "swing", hit: false, charged: true };
+        f.facing = (f === player ? bot.x : player.x) >= f.x ? 1 : -1;
+        burst(f.x, f.y - 35, "#ffe16e", 8);
+        setMessage("Attaque chargée : PLOUF !");
+      }
+      function dash(f, dirX, dirY) {
+        if (!running || paused || gameOver || f.dashCd > 0 || f.stun > .05) return;
+        const mag = Math.hypot(dirX, dirY) || 1;
+        f.vx = (dirX / mag || -f.facing) * 450;
+        f.vy = (dirY / mag) * 270;
+        f.dash = .2; f.dashCd = 1.15; f.combo = null;
+        f.facing = f.vx >= 0 ? 1 : -1;
+        burst(f.x, f.y - f.z - 20, "#fff2a1", 5);
+        if (f === player) setMessage("Esquive éclair ! Vroum.");
+      }
+      function jump(f) {
+        if (!running || paused || gameOver || f.z > 0 || f.stun > 0) return;
+        f.vz = 420; f.z = 1;
+        burst(f.x, f.y - 5, "#d5fff2", 4);
+      }
+      function useShield(f) {
+        if (!running || paused || gameOver || f.shieldCd > 0 || f.hp <= 0) return false;
+        f.shield = 2.4; f.shieldCd = 8.5;
+        burst(f.x, f.y - 35, "#8deeff", 12);
+        if (f === player) { setMessage("Bulle rebondissante activée !"); }
+        return true;
+      }
+      function usePopcorn(f, target) {
+        if (!running || paused || gameOver || f.popcornCd > 0 || f.hp <= 0) return false;
+        f.popcornCd = 6.5;
+        f.facing = target.x >= f.x ? 1 : -1;
+        burst(f.x + f.facing * 38, f.y - 50, "#ffd071", 14);
+        popText((f.x + target.x) / 2, Math.min(f.y, target.y) - 93, "POP !", "#ffd77a");
+        damage(f, target, 11, "POP !", "#ffd071");
+        if (f === player) setMessage("Une pluie de pop-corn ! (presque) stratégique.");
+        return true;
+      }
+      function useUltimate(f, target) {
+        if (!running || paused || gameOver || f.ult < 100 || f.hp <= 0) return false;
+        f.ult = 0; f.ultFlash = .7;
+        burst(f.x, f.y - 45, "#ffe675", 25);
+        popText(f.x, f.y - 116, "TA-DAAA !", "#ffe675");
+        damage(f, target, 23, "ULTIME !", "#fff09a");
+        if (f === player) setMessage("ULTIME CONFETTI ! Standing ovation !");
+        return true;
+      }
+
+      function updateFighter(f, dt, isPlayer) {
+        f.stun = Math.max(0, f.stun - dt);
+        f.flash = Math.max(0, f.flash - dt);
+        f.dash = Math.max(0, f.dash - dt);
+        f.dashCd = Math.max(0, f.dashCd - dt);
+        f.shield = Math.max(0, f.shield - dt);
+        f.shieldCd = Math.max(0, f.shieldCd - dt);
+        f.popcornCd = Math.max(0, f.popcornCd - dt);
+        f.ultFlash = Math.max(0, f.ultFlash - dt);
+        f.chargeCd = Math.max(0, (f.chargeCd || 0) - dt);
+        f.squash = Math.max(0, f.squash - dt);
+        f.blink -= dt;
+        if (f.blink < 0) f.blink = rand(1.5, 4);
+        if (f.stun <= 0) {
+          if (isPlayer) {
+            let ix = input.x + (keys.KeyA || keys.ArrowLeft ? -1 : 0) + (keys.KeyD || keys.ArrowRight ? 1 : 0);
+            let iy = input.y + (keys.KeyW || keys.ArrowUp ? -1 : 0) + (keys.KeyS || keys.ArrowDown ? 1 : 0);
+            const mag = Math.hypot(ix, iy);
+            if (mag > 1) { ix /= mag; iy /= mag; }
+            if (f.dash <= 0) {
+              const accel = 1200;
+              f.vx += ix * accel * dt; f.vy += iy * accel * dt;
+            }
+          } else botAI(dt);
+        }
+        const friction = f.dash > 0 ? .97 : Math.exp(-7 * dt);
+        f.vx *= friction; f.vy *= friction;
+        f.x += f.vx * dt; f.y += f.vy * dt;
+        f.x = clamp(f.x, 70, 890); f.y = clamp(f.y, 315, 422);
+        f.vz -= 1000 * dt; f.z = Math.max(0, f.z + f.vz * dt);
+        if (f.z === 0 && f.vz < 0) { f.vz = 0; burst(f.x, f.y, "#dffff4", 3); }
+        if (f.combo) {
+          const c = f.combo;
+          c.time += dt;
+          const wind = c.charged ? .25 : .1;
+          const swing = c.charged ? .24 : .13;
+          if (c.phase === "wind" && c.time >= wind) { c.phase = "swing"; c.time = 0; c.hit = false; }
+          else if (c.phase === "swing") {
+            if (!c.hit && c.time >= swing * .48) {
+              c.hit = true;
+              const target = isPlayer ? bot : player;
+              if (c.charged) damage(f, target, 16, "PLOUF !", "#ffe275");
+              else damage(f, target, [6, 7, 9][c.step] || 7, ["POK !", "PIF !", "PAF !"][c.step] || "PAF !", f.trim);
+            }
+            if (c.time >= swing) {
+              c.step++;
+              if (c.charged || c.step >= 3) f.combo = null;
+              else { c.phase = "wind"; c.time = 0; c.hit = false; }
+            }
+          }
+        }
+      }
+      function botAI(dt) {
+        const dx = player.x - bot.x, dy = player.y - bot.y, dist = Math.hypot(dx, dy);
+        bot.botThink -= dt;
+        if (bot.botThink <= 0) {
+          bot.botThink = rand(.38, .68);
+          if (bot.hp < 60 && bot.shieldCd <= 0 && Math.random() < .25) useShield(bot);
+          if (bot.popcornCd <= 0 && dist < 270 && Math.random() < .25) usePopcorn(bot, player);
+          if (bot.ult >= 100 && Math.random() < .7) useUltimate(bot, player);
+          if (dist < 116 && !bot.combo && bot.stun <= 0 && Math.random() < .3) startCombo(bot, false);
+          if (dist < 95 && bot.botDashCd <= 0 && Math.random() < .18) {
+            dash(bot, -Math.sign(dx), rand(-.5, .5)); bot.botDashCd = 2;
+          }
+        }
+        bot.botDashCd = Math.max(0, bot.botDashCd - dt);
+        if (bot.stun <= 0 && bot.dash <= 0) {
+          let mx = 0, my = 0;
+          if (dist > 95) { mx = Math.sign(dx); my = Math.sign(dy) * .55; }
+          else if (dist < 65) { mx = -Math.sign(dx) * .35; }
+          bot.vx += mx * 650 * dt; bot.vy += my * 430 * dt;
+        }
+        bot.facing = dx >= 0 ? 1 : -1;
+      }
+
+      function update(dt) {
+        const now = performance.now() / 1000;
+        duckSquawk = Math.max(0, duckSquawk - dt);
+        if (running && !paused && !gameOver) {
+          seconds -= dt;
+          if (seconds <= 0) {
+            seconds = 0;
+            if (player.hp >= bot.hp) winRound(true, "Temps écoulé : Pipo gagne aux points !");
+            else winRound(false, "Temps écoulé : Mimi gagne aux points !");
+          }
+          updateFighter(player, dt, true);
+          updateFighter(bot, dt, false);
+          for (const p of particles) {
+            p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; p.vx *= Math.exp(-1.5 * dt); p.life -= dt;
+          }
+          particles = particles.filter(p => p.life > 0);
+          for (const item of texts) { item.y -= 30 * dt; item.life -= dt; }
+          texts = texts.filter(item => item.life > 0);
+          if (player.hp <= 0) winRound(false, "Pipo a rebondi hors du coussin !");
+          else if (bot.hp <= 0) winRound(true, "Mimi s'est assise par surprise !");
+          updateHud();
+        }
+        drawArena(now);
+        // Draw order follows depth for a little stage depth.
+        [player, bot].sort((a, b) => a.y - b.y).forEach(f => drawFighter(f, f === player, now));
+        for (const p of particles) {
+          ctx.globalAlpha = clamp(p.life / p.max, 0, 1); ctx.fillStyle = p.color;
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.spin * (1 - p.life / p.max));
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * .72); ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+        for (const item of texts) {
+          ctx.globalAlpha = clamp(item.life * 1.7, 0, 1); ctx.fillStyle = item.color;
+          ctx.font = "1000 23px system-ui"; ctx.textAlign = "center"; ctx.strokeStyle = "#382747"; ctx.lineWidth = 4;
+          ctx.strokeText(item.text, item.x, item.y); ctx.fillText(item.text, item.x, item.y);
+        }
+        ctx.globalAlpha = 1; ctx.textAlign = "left";
+        updateButtons();
+      }
+
+      function winRound(playerWon, reason) {
+        if (!running || gameOver) return;
+        running = false;
+        if (playerWon) playerWins++; else botWins++;
+        updateHud();
+        if (playerWins >= 2 || botWins >= 2) {
+          gameOver = true;
+          ui.overlayTitle.textContent = playerWins >= 2 ? "Victoire par coussin !" : "Mimi remporte le coussin !";
+          ui.overlayText.textContent = playerWins >= 2
+            ? "Le public réclame un rappel de ton pas de danse. Le canard, lui, est encore sous le choc."
+            : "Mimi gagne le trophée du coussin moelleux. Pipo a déjà réservé son massage.";
+          ui.start.textContent = "REJOUER";
+          setMessage(playerWins >= 2 ? "Champion·ne du coussin !" : "On remet ça ?");
+        } else {
+          ui.overlayTitle.textContent = playerWon ? "Manche pour Pipo !" : "Manche pour Mimi !";
+          ui.overlayText.textContent = `${reason} Le public offre une pause goûter avant la prochaine manche.`;
+          ui.start.textContent = "MANCHE SUIVANTE";
+          setMessage("Une manche de plus pour départager les champions.");
+        }
+        ui.overlay.hidden = false;
+      }
+
+      function updateHud() {
+        ui.playerHealth.style.width = `${player.hp}%`;
+        ui.botHealth.style.width = `${bot.hp}%`;
+        ui.playerHealthText.textContent = `${Math.ceil(player.hp)} / 100`;
+        ui.botHealthText.textContent = `${Math.ceil(bot.hp)} / 100`;
+        ui.playerScore.textContent = roundPips(playerWins);
+        ui.botScore.textContent = roundPips(botWins);
+        ui.timer.textContent = String(Math.ceil(seconds)).padStart(2, "0");
+        ui.round.textContent = `MANCHE ${Math.min(round, 3)}`;
+      }
+      function updateButtons() {
+        const setMeter = (el, fraction) => { el.style.transform = `scaleX(${clamp(fraction, 0, 1)})`; };
+        setMeter(ui.dashMeter, 1 - player.dashCd / 1.15);
+        setMeter(ui.powerOneMeter, 1 - player.shieldCd / 8.5);
+        setMeter(ui.powerTwoMeter, 1 - player.popcornCd / 6.5);
+        setMeter(ui.ultimateMeter, player.ult / 100);
+        ui.powerOneCd.textContent = player.shieldCd > 0 ? player.shieldCd.toFixed(0) : "";
+        ui.powerTwoCd.textContent = player.popcornCd > 0 ? player.popcornCd.toFixed(0) : "";
+        ui.powerOne.disabled = player.shieldCd > 0 || !running || paused;
+        ui.powerTwo.disabled = player.popcornCd > 0 || !running || paused;
+        ui.ultimate.disabled = player.ult < 100 || !running || paused;
+        ui.dash.disabled = player.dashCd > 0 || !running || paused;
+        setMeter(ui.chargeMeter, input.charging ? clamp((performance.now() - input.attackDownAt) / 420, 0, 1) : (player.chargeCd > 0 ? 1 - player.chargeCd / 3.8 : 0));
+        ui.attackLabel.textContent = input.charging ? "CHARGE…" : player.chargeCd > 0 ? `CHARGE ${player.chargeCd.toFixed(0)}` : "COMBO";
+      }
+
+      function newMatch() {
+        playerWins = 0; botWins = 0; round = 1; gameOver = false; paused = false;
+        resetFighters(); running = true; ui.overlay.hidden = true; ui.pause.textContent = "Ⅱ Pause";
+        setMessage("Le premier à deux manches gagne !");
+        updateHud();
+      }
+      function nextRound() {
+        round++;
+        const prevP = playerWins, prevB = botWins;
+        resetFighters(); playerWins = prevP; botWins = prevB; running = true; paused = false;
+        ui.overlay.hidden = true; ui.pause.textContent = "Ⅱ Pause";
+        setMessage("Nouvelle manche, même coussin !");
+        updateHud();
+      }
+      ui.start.addEventListener("click", () => {
+        if (paused) {
+          paused = false; ui.overlay.hidden = true; ui.pause.textContent = "Ⅱ Pause";
+        } else if (gameOver || (round === 1 && playerWins === 0 && botWins === 0)) newMatch();
+        else nextRound();
+      });
+      ui.pause.addEventListener("click", () => {
+        if (!running && !paused) return;
+        paused = !paused;
+        ui.pause.textContent = paused ? "▶ Reprendre" : "Ⅱ Pause";
+        if (paused) { ui.overlayTitle.textContent = "Petite pause"; ui.overlayText.textContent = "Le canard garde le coussin. Reprends quand tu veux."; ui.start.textContent = "REPRENDRE"; ui.overlay.hidden = false; }
+        else { ui.overlay.hidden = true; }
+      });
+      function pressAttack(event) {
+        event.preventDefault();
+        if (!running || paused || gameOver) return;
+        input.attackDownAt = performance.now(); input.charging = true;
+        ui.attackBtn.classList.add("pressed");
+        try { ui.attackBtn.setPointerCapture(event.pointerId); } catch (_) {}
+      }
+      function releaseAttack(event) {
+        if (!input.charging) return;
+        event.preventDefault();
+        const held = performance.now() - input.attackDownAt;
+        input.charging = false; ui.attackBtn.classList.remove("pressed");
+        if (held >= 420) doCharge(player);
+        else startCombo(player, true);
+      }
+      const attackBtn = $("attackBtn");
+      attackBtn.addEventListener("pointerdown", pressAttack);
+      attackBtn.addEventListener("pointerup", releaseAttack);
+      attackBtn.addEventListener("pointercancel", releaseAttack);
+
+      function wireButton(el, action) {
+        el.addEventListener("pointerdown", (event) => {
+          event.preventDefault(); el.classList.add("pressed");
+          try { el.setPointerCapture(event.pointerId); } catch (_) {}
+          action();
+        });
+        for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) el.addEventListener(type, () => el.classList.remove("pressed"));
+        el.addEventListener("click", (event) => event.preventDefault());
+      }
+      wireButton(ui.dash, () => dash(player, input.x || -player.facing, input.y));
+      wireButton(ui.powerOne, () => useShield(player));
+      wireButton(ui.powerTwo, () => usePopcorn(player, bot));
+      wireButton(ui.ultimate, () => useUltimate(player, bot));
+
+      const stick = $("stick"), knob = $("stickKnob");
+      function stickStart(event) {
+        event.preventDefault(); input.stickPointer = event.pointerId;
+        stick.setPointerCapture(event.pointerId); stickMove(event);
+      }
+      function stickMove(event) {
+        if (input.stickPointer !== event.pointerId) return;
+        const rect = stick.getBoundingClientRect();
+        const dx = event.clientX - (rect.left + rect.width / 2);
+        const dy = event.clientY - (rect.top + rect.height / 2);
+        const limit = rect.width * .33, mag = Math.hypot(dx, dy);
+        const gesture = Math.abs(dy) > rect.height * .48 && Math.abs(dy) > Math.abs(dx) * 1.25 && dy < 0
+          ? "jump"
+          : Math.abs(dx) > rect.width * .48 && Math.abs(dx) > Math.abs(dy) * 1.3 ? "dash" : "";
+        if (gesture && gesture !== input.stickGesture) {
+          if (gesture === "jump") jump(player);
+          else dash(player, Math.sign(dx), 0);
+        }
+        input.stickGesture = gesture;
+        const scale = mag > limit ? limit / mag : 1;
+        const kx = dx * scale, ky = dy * scale;
+        knob.style.transform = `translate(calc(-50% + ${kx}px), calc(-50% + ${ky}px))`;
+        input.x = clamp(dx / limit, -1, 1);
+        input.y = clamp(dy / limit, -1, 1);
+      }
+      function stickEnd(event) {
+        if (input.stickPointer !== event.pointerId) return;
+        input.stickPointer = null; input.stickGesture = ""; input.x = 0; input.y = 0;
+        knob.style.transform = "translate(-50%, -50%)";
+      }
+      stick.addEventListener("pointerdown", stickStart);
+      stick.addEventListener("pointermove", stickMove);
+      stick.addEventListener("pointerup", stickEnd);
+      stick.addEventListener("pointercancel", stickEnd);
+
+      canvas.addEventListener("pointerdown", (event) => {
+        const rect = canvas.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / rect.width * W;
+        const y = (event.clientY - rect.top) / rect.height * H;
+        if (x > 790 && x < 895 && y > 275 && y < 360) {
+          duckSquawk = 1;
+          burst(840, 315, "#fff3a1", 8);
+          setMessage("COUIC ! Le canard approuve ta technique.");
+        }
+      });
+
+      window.addEventListener("keydown", (event) => {
+        const code = event.code;
+        if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(code)) event.preventDefault();
+        keys[code] = true;
+        if (event.repeat) return;
+        if (code === "Space") jump(player);
+        if (code === "ShiftLeft" || code === "ShiftRight") dash(player, input.x || -player.facing, input.y);
+        if (code === "KeyQ") useShield(player);
+        if (code === "KeyE") usePopcorn(player, bot);
+        if (code === "KeyR") useUltimate(player, bot);
+        if (code === "KeyJ") { input.attackDownAt = performance.now(); input.charging = true; }
+        if (code === "Escape") ui.pause.click();
+      });
+      window.addEventListener("keyup", (event) => {
+        keys[event.code] = false;
+        if (event.code === "KeyJ" && input.charging) {
+          const held = performance.now() - input.attackDownAt; input.charging = false;
+          if (held >= 420) doCharge(player); else startCombo(player, true);
+        }
+      });
+      window.addEventListener("blur", () => { input.x = 0; input.y = 0; input.charging = false; Object.keys(keys).forEach(k => keys[k] = false); });
+
+      function frame(now) {
+        const dt = lastFrame ? Math.min((now - lastFrame) / 1000, .04) : 0;
+        lastFrame = now; update(dt); requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+      updateHud();
+    })();
+  </script>
+</body>
+</html>
