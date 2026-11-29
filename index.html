@@ -590,7 +590,7 @@
       function damage(attacker, target, amount, label, color) {
         if (target.stun > 0 || target.hp <= 0 || attacker.hp <= 0) return false;
         if (Math.abs(target.x - attacker.x) > (label === "POP !" ? 300 : 112) || Math.abs(target.y - attacker.y) > 78) return false;
-        let dealt = amount * (attacker === bot ? .68 : 1);
+        let dealt = amount * (attacker === bot ? .35 : 1);
         if (target.shield > 0) dealt *= .42;
         target.hp = Math.max(0, target.hp - dealt);
         target.flash = .16;
@@ -717,11 +717,11 @@
         const dx = player.x - bot.x, dy = player.y - bot.y, dist = Math.hypot(dx, dy);
         bot.botThink -= dt;
         if (bot.botThink <= 0) {
-          bot.botThink = rand(.38, .68);
+          bot.botThink = rand(.5, .85);
           if (bot.hp < 60 && bot.shieldCd <= 0 && Math.random() < .25) useShield(bot);
-          if (bot.popcornCd <= 0 && dist < 270 && Math.random() < .25) usePopcorn(bot, player);
+          if (bot.popcornCd <= 0 && dist < 270 && Math.random() < .18) usePopcorn(bot, player);
           if (bot.ult >= 100 && Math.random() < .7) useUltimate(bot, player);
-          if (dist < 116 && !bot.combo && bot.stun <= 0 && Math.random() < .3) startCombo(bot, false);
+          if (dist < 116 && !bot.combo && bot.stun <= 0 && Math.random() < .22) startCombo(bot, false);
           if (dist < 95 && bot.botDashCd <= 0 && Math.random() < .18) {
             dash(bot, -Math.sign(dx), rand(-.5, .5)); bot.botDashCd = 2;
           }
