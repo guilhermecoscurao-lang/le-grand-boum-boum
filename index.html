@@ -173,7 +173,16 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const cv=document.getElementById('cv');
 const ctx=cv.getContext('2d');
 const DPR=Math.min(2,window.devicePixelRatio||1);
-cv.width=W*DPR;cv.height=H*DPR;
+function resizeCanvas(){
+  const rect=cv.getBoundingClientRect();
+  const scale=Math.min(DPR,1920/rect.width,1080/rect.height);
+  const width=Math.max(1,Math.round(rect.width*scale));
+  const height=Math.max(1,Math.round(rect.height*scale));
+  if(cv.width!==width||cv.height!==height){cv.width=width;cv.height=height;}
+}
+resizeCanvas();
+window.addEventListener('resize',resizeCanvas);
+window.addEventListener('orientationchange',resizeCanvas);
 
 function shade(hex,a){const n=parseInt(hex.slice(1),16);const f=v=>Math.round(clamp(v+(a<0?v*a:(255-v)*a),0,255));return 'rgb('+f(n>>16)+','+f((n>>8)&255)+','+f(n&255)+')';}
 
@@ -994,7 +1003,7 @@ function drawBanner(){
   ctx.restore();
 }
 function render(){
-  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.setTransform(cv.width/W,0,0,cv.height/H,0,0);
   ctx.clearRect(0,0,W,H);
   ctx.setLineDash([]);ctx.globalAlpha=1;
   if(S){
