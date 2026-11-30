@@ -46,14 +46,15 @@ h3{margin:6px 0 0;font-size:15px;opacity:.9}
 .cc b{font-size:16px}.cc small{font-size:11px;opacity:.8}
 .arena-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:min(760px,100%);max-height:30vh;overflow-y:auto;padding:3px}
 @media (min-width:760px){.arena-grid{grid-template-columns:repeat(3,minmax(0,1fr));max-height:220px}}
-.arena-card{position:relative;isolation:isolate;overflow:hidden;min-height:72px;padding:8px 12px;display:flex;align-items:center;gap:10px;text-align:left;border:3px solid var(--ink);border-radius:16px;color:#fff;background:linear-gradient(160deg,var(--map-sky),var(--map-land));cursor:pointer;text-shadow:0 2px 3px #201333;box-shadow:0 3px 0 #20133355}
-.arena-card:before{content:"";position:absolute;z-index:-1;inset:42% 0 0;background:linear-gradient(155deg,transparent 0 20%,var(--map-land) 21%);opacity:.9}
+.arena-card{position:relative;isolation:isolate;overflow:hidden;min-height:72px;padding:8px 12px;display:flex;align-items:center;gap:10px;text-align:left;border:3px solid var(--ink);border-radius:16px;color:#fff;background-color:var(--map-land);background-image:linear-gradient(90deg,rgba(24,18,48,.84),rgba(24,18,48,.3)),var(--map-image);background-size:cover;background-position:center 52%;cursor:pointer;text-shadow:0 2px 3px #201333;box-shadow:0 3px 0 #20133355}
+.arena-card:before{content:"";position:absolute;z-index:-1;inset:42% 0 0;background:linear-gradient(155deg,transparent 0 20%,rgba(24,18,48,.2) 21%);opacity:.9}
 .arena-card:after{content:"";position:absolute;z-index:-1;right:9px;top:8px;width:28px;height:28px;border-radius:50%;background:var(--map-accent);opacity:.8;box-shadow:0 0 22px 6px var(--map-accent)}
 .arena-card.on{border-color:#fff;box-shadow:0 0 0 3px var(--y),0 4px 0 #20133355;transform:translateY(-2px)}
 .arena-icon{font-size:29px;line-height:1;filter:drop-shadow(0 2px 1px #20133377)}
 .arena-copy{display:grid;gap:2px;min-width:0}
 .arena-copy b{font-size:14px;line-height:1.05}
 .arena-copy small{font-size:10px;opacity:.9;line-height:1.1}
+.arena-bonus-note{margin:0;font-size:12px;line-height:1.3;opacity:.88}
 .st{width:86%;display:grid;gap:2px;margin-top:2px}
 .st i{display:block;height:5px;border-radius:3px;background:var(--p)}
 .st i:nth-child(2){background:var(--b)}.st i:nth-child(3){background:#ff9a4d}
@@ -132,6 +133,7 @@ body.ingame #controls{display:block}
   <div id="charGrid" class="grid"></div>
   <div class="lbl">Choisis ton arène</div>
   <div id="arenaRow" class="arena-grid" role="group" aria-label="Choisir une arène"></div>
+  <p class="arena-bonus-note">Le bonus affiché s’applique aux deux combattants.</p>
   <div class="row sticky"><button class="big alt" data-go="title">←</button><button class="big" data-go="pow">Suivant →</button></div>
 </section>
 
@@ -188,12 +190,12 @@ const FIGHTERS=[
 FIGHTERS.forEach(d=>{d.dark=shade(d.color,-.28);});
 
 const ARENAS=[
- {name:'Île des Ruines',tag:'Lagons & palmiers',icon:'🏝️',theme:'island',card:['#57c6dd','#167f83','#ffe078'],sky:['#55c8e5','#f8dfac'],h1:'#2da9a3',h2:'#62d0aa',h3:'#ffe39a',ground:'#31b7a5',stitch:'#c8fff0',pill:'#a8f1d6',night:false,clouds:true},
- {name:'Château de Cristal',tag:'Tours scintillantes',icon:'💎',theme:'crystal',card:['#6658c8','#342e76','#f2d5ff'],sky:['#54489b','#d5aee9'],h1:'#594d9f',h2:'#8574c7',h3:'#c2a8eb',ground:'#a77dd0',stitch:'#f5e4ff',pill:'#e5c7ff',night:false,clouds:false},
- {name:'Canyon Doré',tag:'Falaises ensoleillées',icon:'🏜️',theme:'canyon',card:['#ffae55','#a94837','#ffe281'],sky:['#f8aa66','#ffe2a1'],h1:'#b75243',h2:'#d87948',h3:'#ecaa58',ground:'#d88b51',stitch:'#ffe4ad',pill:'#ffd18b',night:false,clouds:false},
- {name:'Îlots Cosmiques',tag:'Arène dans les étoiles',icon:'🌌',theme:'cosmos',card:['#27306e','#151632','#9c8cff'],sky:['#161b4c','#463d81'],h1:'#302c6f',h2:'#46438c',h3:'#6863b5',ground:'#393771',stitch:'#c6c3ff',pill:'#9692e8',night:true,clouds:false},
- {name:'Forteresse Mécanique',tag:'Engrenages rigolos',icon:'⚙️',theme:'machine',card:['#647d91','#303a52','#ffb84d'],sky:['#718b9b','#ccd1bd'],h1:'#4c6170',h2:'#667983',h3:'#85918a',ground:'#65727a',stitch:'#e5d7b3',pill:'#bdc3b9',night:false,clouds:false},
- {name:'Lac des Aurores',tag:'Glace & reflets',icon:'🧊',theme:'ice',card:['#91d9ef','#456d9e','#b9ffef'],sky:['#86cce8','#d6f4f4'],h1:'#729fbd',h2:'#8cb9d0',h3:'#b5e3eb',ground:'#8dcbd7',stitch:'#e9ffff',pill:'#d6f7fa',night:false,clouds:false}
+ {name:'Quartier Néon',tag:'Foudre : +10 % dégâts',icon:'🌆',image:'assets/arenas/arena-1.jpg',bonusPower:'foudre',bonusText:'Foudre +10 % dégâts',theme:'neon',card:['#27306e','#151632','#9c8cff'],sky:['#161b4c','#463d81'],h1:'#302c6f',h2:'#46438c',h3:'#6863b5',ground:'#393771',stitch:'#c6c3ff',pill:'#9692e8',night:true,clouds:false},
+ {name:'Canyon Rouge',tag:'Feu : +10 % dégâts',icon:'🏜️',image:'assets/arenas/arena-2.jpg',bonusPower:'feu',bonusText:'Feu +10 % dégâts',theme:'canyon',card:['#ffae55','#a94837','#ffe281'],sky:['#f8aa66','#ffe2a1'],h1:'#b75243',h2:'#d87948',h3:'#ecaa58',ground:'#d88b51',stitch:'#ffe4ad',pill:'#ffd18b',night:false,clouds:false},
+ {name:'Îlots Aériens',tag:'Ballons : +10 % dégâts',icon:'🎈',image:'assets/arenas/arena-3.jpg',bonusPower:'ballons',bonusText:'Ballons +10 % dégâts',theme:'sky',card:['#7998ee','#433f9e','#ffd85b'],sky:['#9cbbff','#e1b5ed'],h1:'#797de0',h2:'#8676d9',h3:'#a1d9ff',ground:'#8789df',stitch:'#f3e7ff',pill:'#ded6ff',night:false,clouds:false},
+ {name:'Manoir Hanté',tag:'Poison : +10 % dégâts',icon:'🏰',image:'assets/arenas/arena-4.jpg',bonusPower:'poison',bonusText:'Poison +10 % dégâts',theme:'haunt',card:['#5551a5','#272650','#9bff66'],sky:['#262345','#54447e'],h1:'#48406e',h2:'#594d8a',h3:'#51655b',ground:'#625487',stitch:'#c6b8eb',pill:'#9e8cca',night:true,clouds:false},
+ {name:'Île des Cascades',tag:'Vague : +10 % dégâts',icon:'🌴',image:'assets/arenas/arena-5.jpg',bonusPower:'eau',bonusText:'Vague +10 % dégâts',theme:'tropical',card:['#4dc7b4','#28694b','#9ff1ff'],sky:['#55c8e5','#f8dfac'],h1:'#2da9a3',h2:'#62d0aa',h3:'#ffe39a',ground:'#31b7a5',stitch:'#c8fff0',pill:'#a8f1d6',night:false,clouds:false},
+ {name:'Station Cosmique',tag:'Gravité : +0,3 s',icon:'🪐',image:'assets/arenas/arena-6.jpg',bonusPower:'gravite',bonusText:'Gravité +0,3 s',theme:'space',card:['#503b97','#171632','#72ff92'],sky:['#161b4c','#463d81'],h1:'#302c6f',h2:'#46438c',h3:'#6863b5',ground:'#393771',stitch:'#c6c3ff',pill:'#9692e8',night:true,clouds:false}
 ];
 const PLATS=[{x:250,y:330,w:150,sq:0},{x:710,y:330,w:150,sq:0}];
 const DUCK={x:480,y:GROUND-2,sq:0,taps:0,txt:0,t:0};
@@ -212,6 +214,7 @@ const keys={};
 /* ================= POUVOIRS ================= */
 const POW={};
 function def(id,o){o.id=id;POW[id]=o;}
+function arenaDamage(id,damage){return ARENAS[G.arena].bonusPower===id?damage*1.1:damage;}
 const enemyOf=f=>f===S.p?S.b:S.p;
 function proj(u,o){
   const dir=u.face;
@@ -233,13 +236,13 @@ def('bulle',{name:'Bulle',icon:'🫧',cd:5,desc:'Bulle lente : ralentit et soul�
 def('popcorn',{name:'Pop-corn',icon:'🍿',cd:6,desc:'Éventail de grains qui rebondissent.',ai:{min:60,max:400},
  cast(u){for(let i=0;i<5;i++)proj(u,{spd:260+i*45,vy:-430+i*75,g:1150,r:12,dmg:4,life:1.8,emoji:'🍿',col:'#fff3b0',bounce:2,opt:{kbx:90,stun:.12}});}});
 def('feu',{name:'Boule de feu',icon:'🔥',cd:6,desc:'Brûle l\'adversaire pendant 3 s.',ai:{min:100,max:600},
- cast(u){proj(u,{spd:560,r:18,dmg:8,life:1.6,emoji:'🔥',col:'#ff9a3d',opt:{burn:[3,3],kbx:110,stun:.15}});}});
+ cast(u){proj(u,{spd:560,r:18,dmg:arenaDamage('feu',8),life:1.6,emoji:'🔥',col:'#ff9a3d',opt:{burn:[arenaDamage('feu',3),3],kbx:110,stun:.15}});}});
 def('eau',{name:'Vague',icon:'🌊',cd:7,desc:'Vague au sol : saute par-dessus !',ai:{min:80,max:450},
- cast(u){proj(u,{spd:420,y:u.y-20,r:26,dmg:7,life:1.5,emoji:'🌊',col:'#58b9ff',kind:'wave',opt:{kbx:420,kby:-240,stun:.3}});}});
+ cast(u){proj(u,{spd:420,y:u.y-20,r:26,dmg:arenaDamage('eau',7),life:1.5,emoji:'🌊',col:'#58b9ff',kind:'wave',opt:{kbx:420,kby:-240,stun:.3}});}});
 def('glace',{name:'Glaçon',icon:'❄️',cd:8,desc:'Gèle l\'adversaire 1 s.',ai:{min:150,max:620},
  cast(u){proj(u,{spd:640,r:16,dmg:6,life:1.4,emoji:'❄️',col:'#bff3ff',opt:{freeze:1,kbx:60,stun:.1}});}});
 def('foudre',{name:'Foudre',icon:'⚡',cd:9,desc:'Éclair qui tombe là où il se trouve.',ai:{min:0,max:700},
- cast(u){const t=enemyOf(u);warn(t.x,.65,46,'⚡','#ffe14d',w=>{impact(w.x,GROUND,'#ffe14d');const e=enemyOf(u);if(!e.ko&&Math.abs(e.x-w.x)<52)hurt(e,14,u,{stun:.45,kby:-260,dir:sign(e.x-w.x)||1,hs:.07});},{shape:'bolt'});}});
+ cast(u){const t=enemyOf(u);warn(t.x,.65,46,'⚡','#ffe14d',w=>{impact(w.x,GROUND,'#ffe14d');const e=enemyOf(u);if(!e.ko&&Math.abs(e.x-w.x)<52)hurt(e,arenaDamage('foudre',14),u,{stun:.45,kby:-260,dir:sign(e.x-w.x)||1,hs:.07});},{shape:'bolt'});}});
 def('vent',{name:'Rafale',icon:'🌪️',cd:8,desc:'Repousse fort à courte portée.',ai:{min:0,max:190},
  cast(u){const t=enemyOf(u);puff(u.x+u.face*60,u.y-40,'#e8f7ff',16,300);const dx=(t.x-u.x)*u.face;if(dx>-10&&dx<230&&Math.abs(t.y-u.y)<80)hurt(t,4,u,{kbx:720,kby:-200,stun:.35,dir:u.face});}});
 def('liane',{name:'Lianes',icon:'🌿',cd:9,desc:'Immobilise 1,4 s.',ai:{min:100,max:520},
@@ -253,11 +256,11 @@ def('soin',{name:'Régénération',icon:'💚',cd:15,desc:'Récupère 24 PV en 3
 def('teleport',{name:'Téléportation',icon:'✨',cd:9,desc:'Apparais dans le dos de l\'adversaire.',ai:{min:150,max:700},
  cast(u,t){puff(u.x,u.y-40,'#ffe14d',14,260);const s=t.x>=u.x?1:-1;let nx=t.x+s*80;if(nx<WL+10||nx>WR-10)nx=t.x-s*80;u.x=clamp(nx,WL,WR);u.vx=0;u.vy=Math.min(0,u.vy);u.inv=Math.max(u.inv,.2);puff(u.x,u.y-40,'#ffe14d',14,260);}});
 def('gravite',{name:'Gravité',icon:'🌑',cd:10,desc:'Zone qui attire et ralentit 2,6 s.',ai:{min:60,max:600},
- cast(u,t){area({x:t.x,y:GROUND-10,r:130,life:2.6,owner:u,kind:'grav'});}});
+ cast(u,t){area({x:t.x,y:GROUND-10,r:130,life:2.6+(ARENAS[G.arena].bonusPower==='gravite' ? .3 : 0),owner:u,kind:'grav'});}});
 def('pet',{name:'Pet-Boum',icon:'💨',cd:8,desc:'Nuage puant qui repousse (et empoisonne).',ai:{min:0,max:150},
  cast(u,t){const bx=u.x-u.face*30;puff(bx,u.y-20,'#c6e05a',18,260);if(Math.abs(t.x-bx)<125&&Math.abs(t.y-u.y)<80)hurt(t,6,u,{kbx:520,kby:-260,stun:.3,dir:sign(t.x-bx)||1});area({x:bx,y:u.y,r:90,life:3,owner:u,kind:'stink'});u.vx+=u.face*320;}});
 def('ballons',{name:'Ballons dorés',icon:'🎈',cd:7,desc:'3 ballons qui poursuivent et éclatent.',ai:{min:100,max:600},
- cast(u){for(let i=0;i<3;i++)later(i*.2,()=>{if(u.ko)return;proj(u,{x:u.x+u.face*10+(i-1)*14,y:u.y-90,spd:60,vy:-200,r:20,dmg:6,life:4.2,emoji:'🎈',col:'#ffd84a',kind:'balloon',home:200,steer:3,opt:{kbx:150,stun:.15}});});}});
+ cast(u){for(let i=0;i<3;i++)later(i*.2,()=>{if(u.ko)return;proj(u,{x:u.x+u.face*10+(i-1)*14,y:u.y-90,spd:60,vy:-200,r:20,dmg:arenaDamage('ballons',6),life:4.2,emoji:'🎈',col:'#ffd84a',kind:'balloon',home:200,steer:3,opt:{kbx:150,stun:.15}});});}});
 def('limace',{name:'Flaque de slime',icon:'🐌',cd:9,desc:'Flaque collante qui ralentit.',ai:{min:0,max:600},
  cast(u,t){area({x:t.x,y:GROUND-6,r:100,life:4.5,owner:u,kind:'slime'});}});
 def('essaim',{name:'Essaim',icon:'🐝',cd:10,desc:'Abeilles qui le poursuivent.',ai:{min:0,max:600},
@@ -265,7 +268,7 @@ def('essaim',{name:'Essaim',icon:'🐝',cd:10,desc:'Abeilles qui le poursuivent.
 def('marteau',{name:'Toon-Marteau',icon:'🔨',cd:11,desc:'Marteau géant venu du ciel.',ai:{min:0,max:520},
  cast(u){const t=enemyOf(u);warn(t.x,.8,50,'🔨','#ff6a5f',w=>{impact(w.x,GROUND,'#ff6a5f');const e=enemyOf(u);if(!e.ko&&Math.abs(e.x-w.x)<56&&e.y>=GROUND-60)hurt(e,16,u,{stun:.7,kby:-200,dir:sign(e.x-w.x)||1,big:true});else ftext(w.x,GROUND-60,'Raté !','#fff',20);});}});
 def('poison',{name:'Fléchette toxique',icon:'🧪',cd:7,desc:'Poison : 4 dégâts/s pendant 4 s.',ai:{min:150,max:620},
- cast(u){proj(u,{spd:700,r:12,dmg:3,life:1.2,emoji:'🧪',col:'#9bf06a',opt:{poison:[4,4],kbx:40,stun:.08}});}});
+ cast(u){proj(u,{spd:700,r:12,dmg:arenaDamage('poison',3),life:1.2,emoji:'🧪',col:'#9bf06a',opt:{poison:[arenaDamage('poison',4),4],kbx:40,stun:.08}});}});
 def('mirage',{name:'Invisibilité',icon:'👻',cd:14,desc:'Esquive 30 % des coups, +30 % de dégâts.',ai:{self:true,when:(u,t)=>u.st.invis<=0&&farFrom(u,t,120)},
  cast(u){u.st.invis=3.5;puff(u.x,u.y-40,'#fff',12,200);}});
 
@@ -629,6 +632,12 @@ function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);
 function outText(txt,x,y,fill,lw){ctx.lineWidth=lw||5;ctx.strokeStyle=OUT;ctx.lineJoin='round';ctx.strokeText(txt,x,y);ctx.fillStyle=fill||'#fff';ctx.fillText(txt,x,y);}
 
 const bgCache={};
+const arenaImages=ARENAS.map((arena,i)=>{
+  const image=new Image();
+  image.onload=()=>{bgCache[i]=null;};
+  image.src=arena.image;
+  return image;
+});
 function hill(g,base,amp,f,ph,col,dots){
   g.beginPath();g.moveTo(0,H);
   for(let x=0;x<=W;x+=12)g.lineTo(x,base-amp*(.5+.5*Math.sin(x*f+ph)));
@@ -750,6 +759,12 @@ function makeBG(ai){
   const c=document.createElement('canvas');c.width=W*DPR;c.height=H*DPR;
   const g=c.getContext('2d');g.scale(DPR,DPR);
   const A=ARENAS[ai];
+  const image=arenaImages[ai];
+  if(image&&image.complete&&image.naturalWidth){
+    g.drawImage(image,0,0,W,H);
+    g.fillStyle='rgba(18,14,42,.14)';g.fillRect(0,0,W,H);
+    return c;
+  }
   let gr=g.createLinearGradient(0,0,0,GROUND);gr.addColorStop(0,A.sky[0]);gr.addColorStop(1,A.sky[1]);
   g.fillStyle=gr;g.fillRect(0,0,W,H);
   if(A.night){
@@ -1065,7 +1080,7 @@ function refreshChars(){document.querySelectorAll('.cc').forEach(b=>b.classList.
 function buildChars(){
   $('#charGrid').innerHTML=FIGHTERS.map((d,i)=>'<button class="cc" data-c="'+i+'"><canvas width="96" height="110"></canvas><b>'+d.name+'</b><small>'+d.desc+'</small><div class="st"><i style="width:'+Math.round(d.hp/115*100)+'%"></i><i style="width:'+Math.round(d.spd/1.15*100)+'%"></i><i style="width:'+Math.round(d.pow/1.18*100)+'%"></i></div></button>').join('');
   document.querySelectorAll('.cc canvas').forEach((c,i)=>{const g=c.getContext('2d');g.clearRect(0,0,96,110);drawFighter(g,blankF(FIGHTERS[i]),48,100,1.15);});
-  $('#arenaRow').innerHTML=ARENAS.map((a,i)=>'<button class="arena-card" data-a="'+i+'" style="--map-sky:'+a.card[0]+';--map-land:'+a.card[1]+';--map-accent:'+a.card[2]+'" aria-label="'+a.name+' — '+a.tag+'"><span class="arena-icon" aria-hidden="true">'+a.icon+'</span><span class="arena-copy"><b>'+a.name+'</b><small>'+a.tag+'</small></span></button>').join('');
+  $('#arenaRow').innerHTML=ARENAS.map((a,i)=>'<button class="arena-card" data-a="'+i+'" style="--map-sky:'+a.card[0]+';--map-land:'+a.card[1]+';--map-accent:'+a.card[2]+';--map-image:url('+a.image+')" aria-label="'+a.name+' — '+a.bonusText+'"><span class="arena-icon" aria-hidden="true">'+a.icon+'</span><span class="arena-copy"><b>'+a.name+'</b><small>'+a.bonusText+'</small></span></button>').join('');
   refreshChars();refreshChips();
 }
 function buildPow(){
@@ -1207,7 +1222,7 @@ function frame(ts){
 }
 
 load();buildChars();buildPow();refreshChips();
-window.__GBB={G,POW,FIGHTERS,REGS,ULTS,startMatch,tick,getS:()=>S,render};
+window.__GBB={G,POW,FIGHTERS,ARENAS,REGS,ULTS,startMatch,tick,getS:()=>S,render};
 requestAnimationFrame(frame);
 })();
 </script>
