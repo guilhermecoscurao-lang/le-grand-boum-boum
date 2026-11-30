@@ -213,6 +213,15 @@ const TERRAIN=[
  {floor:470},
  {floor:470}
 ];
+const ARENA_BLOCKS=[
+ [{left:200,right:258,top:408,bottom:470},{left:740,right:798,top:408,bottom:470}],
+ [{left:235,right:286,top:344,bottom:440},{left:674,right:725,top:344,bottom:440}],
+ [{left:280,right:326,top:336,bottom:425},{left:634,right:680,top:336,bottom:425}],
+ [{left:245,right:295,top:350,bottom:430},{left:665,right:715,top:350,bottom:430}],
+ [{left:285,right:340,top:330,bottom:420},{left:620,right:675,top:330,bottom:420}],
+ [{left:250,right:302,top:350,bottom:438},{left:658,right:710,top:350,bottom:438}]
+];
+const FIGHTER_HALF_WIDTH=30,FIGHTER_HEIGHT=100;
 const terrain=()=>TERRAIN[G.arena];
 const groundY=()=>terrain().floor;
 const DIFFS=[
@@ -459,21 +468,141 @@ function updFighter(f,o,dt){
 }
 
 function physics(f,dt){
+  const prevX=f.x,prevY=f.y;
   f.vy+=GRAV*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;
   if(f.x<WL){f.x=WL;if(f.vx<0)f.vx=0;}
   if(f.x>WR){f.x=WR;if(f.vx>0)f.vx=0;}
   f.ground=false;
+  resolveArenaBlocks(f,prevX,prevY);
   if(f.y>=groundY()){
     if(f.vy>200)f.sq=Math.min(1,f.vy/900);
     f.y=groundY();f.vy=0;f.ground=true;
   }
 }
 
+function resolveArenaBlocks(f,prevX,prevY){
+  for(const block of ARENA_BLOCKS[G.arena]){
+    const leftStop=block.left-FIGHTER_HALF_WIDTH;
+    const rightStop=block.right+FIGHTER_HALF_WIDTH;
+    const canStopLeft=leftStop>=WL,canStopRight=rightStop<=WR;
+    const overlapsX=f.x+FIGHTER_HALF_WIDTH>block.left&&f.x-FIGHTER_HALF_WIDTH<block.right;
+    if(overlapsX&&prevY<=block.top&&f.y>=block.top&&f.vy>=0){
+      if(f.vy>200)f.sq=Math.min(1,f.vy/900);
+      f.y=block.top;f.vy=0;f.ground=true;
+      continue;
+    }
+    if(overlapsX&&prevY-FIGHTER_HEIGHT>=block.bottom&&f.y-FIGHTER_HEIGHT<=block.bottom&&f.vy<0){
+      f.y=block.bottom+FIGHTER_HEIGHT;f.vy=0;
+      continue;
+    }
+    const overlapsY=f.y>block.top&&f.y-FIGHTER_HEIGHT<block.bottom;
+    if(!overlapsY)continue;
+    if(prevX+FIGHTER_HALF_WIDTH<=block.left&&f.x+FIGHTER_HALF_WIDTH>block.left){
+      f.x=canStopLeft?leftStop:rightStop;
+      if(f.vx>0)f.vx=0;
+      continue;
+    }else if(prevX-FIGHTER_HALF_WIDTH>=block.right&&f.x-FIGHTER_HALF_WIDTH<block.right){
+      f.x=canStopRight?rightStop:leftStop;
+      if(f.vx<0)f.vx=0;
+      continue;
+    }
+    if(!overlapsX)continue;
+    if(!canStopLeft){f.x=rightStop;if(f.vx<0)f.vx=0;}
+    else if(!canStopRight){f.x=leftStop;if(f.vx>0)f.vx=0;}
+    else{
+      const pushLeft=f.x+FIGHTER_HALF_WIDTH-block.left;
+      const pushRight=block.right-(f.x-FIGHTER_HALF_WIDTH);
+      if(pushLeft<=pushRight){f.x=leftStop;if(f.vx>0)f.vx=0;}
+      else{f.x=rightStop;if(f.vx<0)f.vx=0;}
+    }
+  }
+  f.x=clamp(f.x,WL,WR);
+}
+
+function runCollisionChecks(){
+  const originalArena=G.arena,results=[];
+  const check=(arena,role,scenario,f,valid)=>{
+    const passed=valid(f),result={arena:ARENAS[arena].name,role,scenario,passed};
+    if(!passed)result.state={x:f.x,y:f.y,vx:f.vx,vy:f.vy};
+    results.push(result);
+  };
+  try{
+    for(let arena=0;arena<ARENA_BLOCKS.length;arena++){
+      G.arena=arena;
+      for(const role of ['player','bot']){
+        for(const block of ARENA_BLOCKS[arena]){
+          const leftStart=block.left-FIGHTER_HALF_WIDTH-16;
+          if(leftStart>=WL){
+            for(const [scenario,speed] of [['dash',820],['knockback',1050]]){
+              const f={x:leftStart,y:groundY(),vx:speed,vy:0,sq:0,ground:true};
+              physics(f,.12);
+              check(arena,role,scenario+' hits crate from left',f,body=>body.x<=block.left-FIGHTER_HALF_WIDTH+.01&&body.vx===0);
+            }
+          }
+          const rightStart=block.right+FIGHTER_HALF_WIDTH+16;
+          if(rightStart<=WR){
+            for(const [scenario,speed] of [['dash',-820],['knockback',-1050]]){
+              const f={x:rightStart,y:groundY(),vx:speed,vy:0,sq:0,ground:true};
+              physics(f,.12);
+              check(arena,role,scenario+' hits crate from right',f,body=>body.x>=block.right+FIGHTER_HALF_WIDTH-.01&&body.vx===0);
+            }
+          }
+          const center=(block.left+block.right)/2;
+          if(center-FIGHTER_HALF_WIDTH>=WL&&center+FIGHTER_HALF_WIDTH<=WR){
+            const f={x:center,y:block.top-140,vx:0,vy:800,sq:0,ground:false};
+            physics(f,.16);
+            check(arena,role,'lands on crate',f,body=>Math.abs(body.y-block.top)<.01&&body.ground&&body.vy===0);
+          }
+          const jumpFromLeft=leftStart>=WL;
+          const jumpStart=jumpFromLeft?leftStart:rightStart;
+          const jumpDirection=jumpFromLeft?1:-1;
+          if(jumpStart>=WL&&jumpStart<=WR&&block.left-FIGHTER_HALF_WIDTH>=WL&&block.right+FIGHTER_HALF_WIDTH<=WR){
+            const f={x:jumpStart,y:groundY(),vx:0,vy:-780,sq:0,ground:true};
+            let crossed=false;
+            for(let frame=0;frame<60;frame++){
+              f.vx=jumpDirection*340;
+              physics(f,1/60);
+              if(jumpDirection>0&&f.x-FIGHTER_HALF_WIDTH>=block.right)crossed=true;
+              if(jumpDirection<0&&f.x+FIGHTER_HALF_WIDTH<=block.left)crossed=true;
+              if(crossed)break;
+            }
+            check(arena,role,'jumps over crate',f,()=>crossed);
+          }
+          const overlapsAnyBlock=body=>ARENA_BLOCKS[arena].some(obstacle=>body.x+FIGHTER_HALF_WIDTH>obstacle.left&&body.x-FIGHTER_HALF_WIDTH<obstacle.right&&body.y>obstacle.top&&body.y-FIGHTER_HEIGHT<obstacle.bottom);
+          const pair=(aX,bX,scenario)=>{
+            const a={x:aX,y:groundY(),ko:false,dash:0,swallow:0};
+            const b={x:bX,y:groundY(),ko:false,dash:0,swallow:0};
+            separate(a,b);
+            results.push({arena:ARENAS[arena].name,role,scenario,passed:!overlapsAnyBlock(a)&&!overlapsAnyBlock(b)&&a.x>=WL&&a.x<=WR&&b.x>=WL&&b.x<=WR});
+          };
+          const leftStop=block.left-FIGHTER_HALF_WIDTH,rightStop=block.right+FIGHTER_HALF_WIDTH;
+          if(leftStop-30>=WL)pair(leftStop-30,leftStop,'fighter separation respects left crate');
+          if(rightStop+30<=WR)pair(rightStop,rightStop+30,'fighter separation respects right crate');
+          const embedded={x:center,y:groundY(),vx:0,vy:0,sq:0,ground:true};
+          physics(embedded,.01);
+          check(arena,role,'resolves forced overlap with crate',embedded,body=>!overlapsAnyBlock(body)&&body.x>=WL&&body.x<=WR);
+        }
+        for(const [x,vx] of [[WL-80,-400],[WR+80,400]]){
+          const f={x,y:groundY(),vx,vy:0,sq:0,ground:true};
+          physics(f,.1);
+          check(arena,role,'stays within arena limits',f,body=>body.x>=WL&&body.x<=WR);
+        }
+      }
+    }
+  }finally{G.arena=originalArena;}
+  return{passed:results.filter(result=>result.passed).length,total:results.length,failures:results.filter(result=>!result.passed)};
+}
+
 function separate(a,b){
   if(a.ko||b.ko||a.dash>0||b.dash>0||a.swallow>0||b.swallow>0)return;
   if(Math.abs(a.y-b.y)>46)return;
+  const prevAX=a.x,prevBX=b.x;
   const d=b.x-a.x,min=46;
-  if(Math.abs(d)<min){const p=(min-Math.abs(d))/2*(d>=0?1:-1);a.x=clamp(a.x-p,WL,WR);b.x=clamp(b.x+p,WL,WR);}
+  if(Math.abs(d)<min){
+    const p=(min-Math.abs(d))/2*(d>=0?1:-1);
+    a.x=clamp(a.x-p,WL,WR);b.x=clamp(b.x+p,WL,WR);
+    resolveArenaBlocks(a,prevAX,a.y);resolveArenaBlocks(b,prevBX,b.y);
+  }
 }
 
 /* ================= IA DU BOT ================= */
@@ -1183,7 +1312,7 @@ function frame(ts){
 }
 
 load();buildChars();buildPow();refreshChips();
-window.__GBB={G,POW,FIGHTERS,ARENAS,REGS,ULTS,startMatch,tick,getS:()=>S,render};
+window.__GBB={G,POW,FIGHTERS,ARENAS,ARENA_BLOCKS,REGS,ULTS,startMatch,tick,getS:()=>S,render,runCollisionChecks};
 requestAnimationFrame(frame);
 })();
 </script>
