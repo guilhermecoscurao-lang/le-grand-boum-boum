@@ -189,20 +189,20 @@ const FIGHTERS=[
 FIGHTERS.forEach(d=>{d.dark=shade(d.color,-.28);});
 
 const ARENAS=[
- {name:'Quartier Néon',tag:'Foudre : +10 % dégâts',icon:'🌆',image:'assets/arenas/arena-1.jpg',bonusPower:'foudre',bonusText:'Foudre +10 % dégâts',theme:'neon',card:['#27306e','#151632','#9c8cff'],sky:['#161b4c','#463d81'],h1:'#302c6f',h2:'#46438c',h3:'#6863b5',ground:'#393771',stitch:'#c6c3ff',pill:'#9692e8',night:true,clouds:false},
- {name:'Canyon Rouge',tag:'Feu : +10 % dégâts',icon:'🏜️',image:'assets/arenas/arena-2.jpg',bonusPower:'feu',bonusText:'Feu +10 % dégâts',theme:'canyon',card:['#ffae55','#a94837','#ffe281'],sky:['#f8aa66','#ffe2a1'],h1:'#b75243',h2:'#d87948',h3:'#ecaa58',ground:'#d88b51',stitch:'#ffe4ad',pill:'#ffd18b',night:false,clouds:false},
- {name:'Îlots Aériens',tag:'Ballons : +10 % dégâts',icon:'🎈',image:'assets/arenas/arena-3.jpg',bonusPower:'ballons',bonusText:'Ballons +10 % dégâts',theme:'sky',card:['#7998ee','#433f9e','#ffd85b'],sky:['#9cbbff','#e1b5ed'],h1:'#797de0',h2:'#8676d9',h3:'#a1d9ff',ground:'#8789df',stitch:'#f3e7ff',pill:'#ded6ff',night:false,clouds:false},
+ {name:'Ville Néon',tag:'Foudre : +10 % dégâts',icon:'🌃',image:'assets/arenas/arena-1.jpg',bonusPower:'foudre',bonusText:'Foudre +10 % dégâts',theme:'neon',card:['#27306e','#151632','#9c8cff'],sky:['#161b4c','#463d81'],h1:'#302c6f',h2:'#46438c',h3:'#6863b5',ground:'#393771',stitch:'#c6c3ff',pill:'#9692e8',night:true,clouds:false},
+ {name:'Forteresse Désertique',tag:'Feu : +10 % dégâts',icon:'🏜️',image:'assets/arenas/arena-2.jpg',bonusPower:'feu',bonusText:'Feu +10 % dégâts',theme:'canyon',card:['#ffae55','#a94837','#ffe281'],sky:['#f8aa66','#ffe2a1'],h1:'#b75243',h2:'#d87948',h3:'#ecaa58',ground:'#d88b51',stitch:'#ffe4ad',pill:'#ffd18b',night:false,clouds:false},
+ {name:'Arène des Dirigeables',tag:'Ballons : +10 % dégâts',icon:'🎈',image:'assets/arenas/arena-3.jpg',bonusPower:'ballons',bonusText:'Ballons +10 % dégâts',theme:'sky',card:['#7998ee','#433f9e','#ffd85b'],sky:['#9cbbff','#e1b5ed'],h1:'#797de0',h2:'#8676d9',h3:'#a1d9ff',ground:'#8789df',stitch:'#f3e7ff',pill:'#ded6ff',night:false,clouds:false},
  {name:'Manoir Hanté',tag:'Poison : +10 % dégâts',icon:'🏰',image:'assets/arenas/arena-4.jpg',bonusPower:'poison',bonusText:'Poison +10 % dégâts',theme:'haunt',card:['#5551a5','#272650','#9bff66'],sky:['#262345','#54447e'],h1:'#48406e',h2:'#594d8a',h3:'#51655b',ground:'#625487',stitch:'#c6b8eb',pill:'#9e8cca',night:true,clouds:false},
- {name:'Île des Cascades',tag:'Vague : +10 % dégâts',icon:'🌴',image:'assets/arenas/arena-5.jpg',bonusPower:'eau',bonusText:'Vague +10 % dégâts',theme:'tropical',card:['#4dc7b4','#28694b','#9ff1ff'],sky:['#55c8e5','#f8dfac'],h1:'#2da9a3',h2:'#62d0aa',h3:'#ffe39a',ground:'#31b7a5',stitch:'#c8fff0',pill:'#a8f1d6',night:false,clouds:false},
- {name:'Station Cosmique',tag:'Gravité : +0,3 s',icon:'🪐',image:'assets/arenas/arena-6.jpg',bonusPower:'gravite',bonusText:'Gravité +0,3 s',theme:'space',card:['#503b97','#171632','#72ff92'],sky:['#161b4c','#463d81'],h1:'#302c6f',h2:'#46438c',h3:'#6863b5',ground:'#393771',stitch:'#c6c3ff',pill:'#9692e8',night:true,clouds:false}
+ {name:'Île Tropicale',tag:'Vague : +10 % dégâts',icon:'🌴',image:'assets/arenas/arena-5.jpg',bonusPower:'eau',bonusText:'Vague +10 % dégâts',theme:'tropical',card:['#4dc7b4','#28694b','#9ff1ff'],sky:['#55c8e5','#f8dfac'],h1:'#2da9a3',h2:'#62d0aa',h3:'#ffe39a',ground:'#31b7a5',stitch:'#c8fff0',pill:'#a8f1d6',night:false,clouds:false},
+ {name:'Laboratoire Violet',tag:'Gravité : +0,3 s',icon:'🧪',image:'assets/arenas/arena-6.jpg',bonusPower:'gravite',bonusText:'Gravité +0,3 s',theme:'space',card:['#503b97','#171632','#72ff92'],sky:['#161b4c','#463d81'],h1:'#302c6f',h2:'#46438c',h3:'#6863b5',ground:'#393771',stitch:'#c6c3ff',pill:'#9692e8',night:true,clouds:false}
 ];
 const TERRAIN=[
- {floor:420},
- {floor:420},
- {floor:420},
- {floor:425},
- {floor:430},
- {floor:420}
+ {floor:470},
+ {floor:480},
+ {floor:480},
+ {floor:470},
+ {floor:470},
+ {floor:470}
 ];
 const terrain=()=>TERRAIN[G.arena];
 const groundY=()=>terrain().floor;
