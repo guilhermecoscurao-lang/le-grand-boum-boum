@@ -124,8 +124,7 @@ body.ingame #controls{display:block}
     <button class="chip" data-d="0">Facile</button><button class="chip" data-d="1">Normal</button><button class="chip" data-d="2">Difficile</button></div>
   <button class="big" data-go="char">C'EST PARTI !</button>
   <p class="help"><b>Tactile :</b> glisse à gauche pour courir (↑ saut, ←/→ rapide = esquive) · à droite : COMBO, DASH, 2 pouvoirs et l'ULTIME.<br>
-  <b>Clavier :</b> flèches ou WASD/ZQSD · Espace saut · Shift dash · J attaque · Q/E pouvoirs · R ultime · P pause.<br>
-  Astuce : tape le canard géant 🦆</p>
+  <b>Clavier :</b> flèches ou WASD/ZQSD · Espace saut · Shift dash · J attaque · Q/E pouvoirs · R ultime · P pause.</p>
 </section>
 
 <section class="screen" id="sc-char">
@@ -208,7 +207,6 @@ const TERRAIN=[
 const terrain=()=>TERRAIN[G.arena];
 const groundY=()=>terrain().floor;
 const platforms=()=>terrain().platforms;
-const DUCK={x:480,y:GROUND-2,sq:0,taps:0,txt:0,t:0};
 const DIFFS=[
  {react:[.5,.85],atk:.4,pow:.3,dodge:.1},
  {react:[.3,.55],atk:.62,pow:.5,dodge:.28},
@@ -637,7 +635,7 @@ function step(dt){
   updProjs(dt);updAreas(dt);updWarns(dt);updLater(dt);updParts(dt);
 }
 function tick(dt){
-  G.t+=dt;DUCK.t+=dt;DUCK.sq=Math.max(0,DUCK.sq-dt*1.6);DUCK.txt=Math.max(0,DUCK.txt-dt);
+  G.t+=dt;
   if(!S||G.screen!=='game'||S.paused||S.phase==='over')return;
   if(S.hitstop>0){S.hitstop-=dt;return;}
   const n=Math.ceil(dt/(1/60));
@@ -833,22 +831,6 @@ function drawBalloons(t){
   }
   ctx.globalAlpha=1;
 }
-function drawDuck(){
-  const d=DUCK,wob=Math.sin(d.t*32)*d.sq;d.y=groundY()-2;
-  ctx.save();ctx.translate(d.x,d.y);ctx.scale(.85*(1+.2*wob),.85*(1-.2*wob));
-  ctx.lineWidth=5;ctx.lineJoin='round';ctx.strokeStyle=OUT;
-  const E=(x,y,rx,ry,col,r)=>{ctx.beginPath();ctx.ellipse(x,y,rx,ry,r||0,0,TAU);ctx.fillStyle=col;ctx.fill();ctx.stroke();};
-  ctx.beginPath();ctx.moveTo(-100,-80);ctx.lineTo(-146,-112);ctx.lineTo(-96,-40);ctx.closePath();ctx.fillStyle='#ffe35a';ctx.fill();ctx.stroke();
-  E(0,-62,112,66,'#ffe35a');
-  E(-24,-58,48,30,'#ffd21f',-.25);
-  E(66,-134,48,46,'#ffe35a');
-  E(112,-124,36,16,'#ff9a3d');
-  ctx.fillStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.ellipse(36,-148,10,16,.6,0,TAU);ctx.fill();
-  if(d.taps>=5){ctx.fillStyle='#111';rr(ctx,48,-156,58,26,10);ctx.fill();ctx.stroke();ctx.fillStyle='rgba(255,255,255,.5)';ctx.fillRect(58,-150,10,6);}
-  else{E(84,-142,9,11,'#fff');ctx.fillStyle='#111';ctx.beginPath();ctx.arc(87,-140,5,0,TAU);ctx.fill();}
-  ctx.restore();
-  if(d.txt>0){ctx.globalAlpha=clamp(d.txt*2,0,1);ctx.font='900 34px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';outText('COUIC !',d.x+30,d.y-230-(1-d.txt/1)*30,'#fff',6);ctx.globalAlpha=1;}
-}
 function drawPlats(){
   const t=terrain();
   ctx.save();
@@ -872,7 +854,7 @@ function drawPlats(){
 function drawBg(){
   const bg=bgCache[G.arena]||(bgCache[G.arena]=makeBG(G.arena));
   ctx.drawImage(bg,0,0,W,H);
-  drawPlats();drawBalloons(G.t);drawDuck();
+  drawPlats();drawBalloons(G.t);
 }
 
 function blankF(def){return{def,face:1,anim:0,vx:0,vy:0,ground:true,st:{},hurtT:0,atkT:0,atkDur:.3,atkStep:1,castT:0,ko:false,koT:0,dash:0,dashDir:1,sq:0,belly:0,isBot:false,swallow:0};}
@@ -1051,7 +1033,7 @@ function drawHud(){
 function drawBanner(){
   let txt=null,sub=null,k=0;
   if(S.phase==='intro'){if(S.phaseT<1.1){txt='MANCHE '+S.round;k=S.phaseT/1.1;}else{txt='BOUM-BOUM !';k=(S.phaseT-1.1)/.7;}
-    if(S.round===1&&S.phaseT<1.1){ctx.font='900 18px '+FONT;ctx.textAlign='center';outText('Astuce : tape le canard géant !',W/2,H-30,'#fff',4);}}
+  }
   else if(S.phase==='ko'){
     txt=S.draw?'ÉGALITÉ !':S.timeout?'TEMPS ÉCOULÉ !':'K.O. !';k=Math.min(1,S.phaseT/.4);
     if(!S.draw&&S.loser)sub=enemyOf(S.loser).def.name.toUpperCase()+' GAGNE LA MANCHE !';
@@ -1234,12 +1216,6 @@ joyZone.addEventListener('pointermove',e=>{
 });
 const joyEnd=e=>{if(e.pointerId===joy.id)joyReset();};
 joyZone.addEventListener('pointerup',joyEnd);joyZone.addEventListener('pointercancel',joyEnd);
-
-cv.addEventListener('pointerdown',e=>{
-  const r=cv.getBoundingClientRect();
-  const x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
-  if(Math.hypot((x-DUCK.x)/130,(y-(DUCK.y-110))/110)<1){DUCK.sq=1;DUCK.taps++;DUCK.txt=1;DUCK.t=0;}
-});
 
 /* ================= BOUCLE ================= */
 let last=0;
